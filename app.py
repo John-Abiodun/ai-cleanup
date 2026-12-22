@@ -1,5 +1,8 @@
+import json
 import random
 import re
+from datetime import datetime, timezone
+
 import streamlit as st
 from transformers import pipeline
 
@@ -28,14 +31,20 @@ SAMPLE_DRAFTS = [
         "revised figures reflect a paradigm shift in our cost structure—optimizing "
         "value while maintaining holistic rigor."
     ),
+    (
+        "Furthermore, it should be emphasized that our holistic ecosystem fosters "
+        "unprecedented engagement—driving measurable impact across every channel."
+    ),
 ]
 
 CLICHE_REPLACEMENTS = [
     (r"\bIn conclusion,?\s*", ""),
     (r"\bIt is important to note that\s+", ""),
     (r"\bIt is worth noting that\s+", ""),
+    (r"\bIt should be emphasized that\s+", ""),
     (r"\bAt the end of the day,?\s*", ""),
     (r"\bMoving forward,?\s*", ""),
+    (r"\bFurthermore,?\s*", ""),
     (r"\bdelve into\b", "examine"),
     (r"\bdelves into\b", "examines"),
     (r"\btapestry\b", "mix"),
@@ -48,7 +57,7 @@ CLICHE_REPLACEMENTS = [
 ]
 
 st.set_page_config(
-    page_title="Copy Polish",
+    page_title="Copy Polish · Ahuvbethel",
     page_icon="·",
     layout="centered",
 )
@@ -316,8 +325,24 @@ if should_run:
                 unsafe_allow_html=True,
             )
 
-            with st.expander("Copy & compare"):
+            report = {
+                "polished_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "style": style,
+                "original_words": before_words,
+                "polished_words": after_words,
+                "pattern_edits": edits,
+                "model": MODEL_ID,
+                "output": polished,
+            }
+
+            with st.expander("Copy & export"):
                 st.code(polished, language=None)
+                st.download_button(
+                    "Download JSON",
+                    data=json.dumps(report, indent=2),
+                    file_name="copy-polish-output.json",
+                    mime="application/json",
+                )
                 st.caption("Original")
                 st.write(source)
         except Exception:
